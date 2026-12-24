@@ -27,9 +27,13 @@ jobs:
       - name: Build Debug APK
         run: ./gradlew assembleDebug --stacktrace
 
+      - name: Find generated APKs
+        run: find . -path "*/outputs/apk/*.apk" -ls || true
+
       - name: Upload APK
         if: success()
         uses: actions/upload-artifact@v4
         with:
           name: app-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
+          path: "**/outputs/apk/**/*.apk"
+          if-no-files-found: warn
