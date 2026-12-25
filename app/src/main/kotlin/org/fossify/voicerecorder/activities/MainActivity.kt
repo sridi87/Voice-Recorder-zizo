@@ -28,7 +28,6 @@ import org.fossify.commons.helpers.isRPlus
 import org.fossify.commons.models.FAQItem
 import org.fossify.voicerecorder.BuildConfig
 import org.fossify.voicerecorder.R
-import org.fossify.voicerecorder.recorder.RecorderEngineBridge
 import org.fossify.voicerecorder.adapters.ViewPagerAdapter
 import org.fossify.voicerecorder.databinding.ActivityMainBinding
 import org.fossify.voicerecorder.extensions.config
@@ -36,6 +35,7 @@ import org.fossify.voicerecorder.extensions.deleteExpiredTrashedRecordings
 import org.fossify.voicerecorder.extensions.ensureStoragePermission
 import org.fossify.voicerecorder.helpers.STOP_AMPLITUDE_UPDATE
 import org.fossify.voicerecorder.models.Events
+import org.fossify.voicerecorder.recorder.RecorderEngineBridge
 import org.fossify.voicerecorder.services.RecorderService
 import org.greenrobot.eventbus.EventBus
 import org.greenrobot.eventbus.Subscribe
@@ -147,6 +147,23 @@ class MainActivity : SimpleActivity() {
         if (isGainModeActive) {
             engineBridge.stop()
             isGainModeActive = false
+        }
+    }
+
+    private fun toggleGainWavTest() {
+        if (isGainModeActive) {
+            stopGainWavRecording()
+            toast("Stopped WAV gain recording")
+        } else {
+            val outFile = File(getExternalFilesDir(null), "sridi_gain_${System.currentTimeMillis()}.wav")
+            val ok = startGainWavRecording(
+                outputFile = outFile,
+                gain = 1.8f,
+                skipSilence = true,
+                disableAgc = true,
+                onError = { msg -> toast("WAV error: $msg") }
+            )
+            toast(if (ok) "Recording WAV: ${outFile.name}" else "Failed to start WAV gain")
         }
     }
 
