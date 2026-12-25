@@ -7,6 +7,7 @@ import android.provider.MediaStore
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.appcompat.content.res.AppCompatResources
+import java.io.File
 import me.grantland.widget.AutofitHelper
 import org.fossify.commons.extensions.appLaunched
 import org.fossify.commons.extensions.checkAppSideloading
@@ -47,6 +48,9 @@ class MainActivity : SimpleActivity() {
     override var isSearchBarEnabled = true
 
     private lateinit var binding: ActivityMainBinding
+
+    private val engineBridge = RecorderEngineBridge()
+    private var isGainModeActive = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -103,6 +107,7 @@ class MainActivity : SimpleActivity() {
     }
 
     override fun onDestroy() {
+        stopGainWavRecording()
         super.onDestroy()
         bus?.unregister(this)
         getPagerAdapter()?.onDestroy()
@@ -113,6 +118,35 @@ class MainActivity : SimpleActivity() {
                 startService(this)
             } catch (ignored: Exception) {
             }
+        }
+    }
+
+    fun startGainWavRecording(
+        outputFile: File,
+        gain: Float = 1.5f,
+        skipSilence: Boolean = false,
+        disableAgc: Boolean = true,
+        onError: (String) -> Unit = {}
+    ): Boolean {
+        if (isGainModeActive) return false
+        engineBridge.gainFactor = gain
+        engineBridge.skipSilence = skipSilence
+        val started = engineBridge.startToWav(
+            outputFile = outputFile,
+            disableAgc = disableAgc,
+            onError = { msg ->
+                isGainModeActive = false
+                onError(msg)
+            }
+        )
+        isGainModeActive = started
+        return started
+    }
+
+    fun stopGainWavRecording() {
+        if (isGainModeActive) {
+            engineBridge.stop()
+            isGainModeActive = false
         }
     }
 
